@@ -137,19 +137,133 @@ class DocumentProcessing(models.Model):
         return f"Processing for {self.chat.title} - {self.status}"
 
 class UserOpenAISetting(models.Model):
+    REASONING_EFFORT_CHOICES = [
+        ('minimal', 'Minimal'),
+        ('low', 'Low'),
+        ('medium', 'Medium'),
+        ('high', 'High'),
+    ]
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='openai_setting')
     default_model = models.CharField(max_length=100, default='gpt-4o')
-    temperature = models.FloatField(default=0.2)
+    temperature = models.FloatField(default=0.2)  # kept for backward compat with non-reasoning models
     max_tokens = models.IntegerField(default=1024)
-
+    reasoning_effort = models.CharField(max_length=20,choices=REASONING_EFFORT_CHOICES,default='medium',help_text="Used for reasoning-tier models instead of temperature.")
     use_rag_for_documents = models.BooleanField(default=True)
     max_context_chunks = models.IntegerField(default=10)  # Number of relevant chunks to include
-
+    context_memory = models.TextField(blank=True, help_text="Long-term memory about the user across all chats")
 
     def __str__(self):
         return f"OpenAI settings for {self.user}"
+    
+    def is_reasoning_model(self) -> bool:
+        """Returns True if the configured model is a reasoning-tier model that uses
+        reasoning_effort instead of temperature. Extend this list as new models ship.
+        """
+        reasoning_models = ('o1', 'o3', 'o4', 'gpt-5', 'gpt-5.6')
+        return any(self.default_model.startswith(m) for m in reasoning_models)
     
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
 def create_user_openai_setting(sender, instance, created, **kwargs):
     if created:
         UserOpenAISetting.objects.get_or_create(user=instance)
+
+
+class BusinessContextMemory(models.Model):
+    """
+    Business-level context memory shared across all users in crm_chat.
+    Created and updated by users (e.g. admins, managers, or authorized team members).
+    This memory provides organization-wide rules, guidelines, facts, and standards
+    that are injected into the system prompt for all users alongside their personal context memory.
+    """
+    title = models.CharField(max_length=255, default="Company Business Memory")
+    content = models.TextField(
+        blank=True,
+        help_text="Shared organization-level rules, standards, guidelines, and domain knowledge."
+    )
+    is_active = models.BooleanField(default=True, db_index=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="updated_business_memories"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        verbose_name = "Business Context Memory"
+        verbose_name_plural = "Business Context Memories"
+
+    def __str__(self):
+        return f"{self.title} (Active: {self.is_active})"
+
+    @classmethod
+    def get_active_memory(cls) -> str:
+        """Returns the active business memory content or empty string."""
+        active = cls.objects.filter(is_active=True).first()
+        return active.content.strip() if active and active.content else ""
+
+
+class BusinessDocument(models.Model):
+    """
+    Stores uploaded organization-level knowledge documents (e.g. Valuation Manuals,
+    IRS guidelines, Standard Operating Procedures, Contracts, Presentations).
+    """
+    business_memory = models.ForeignKey(
+        BusinessContextMemory,
+        on_delete=models.CASCADE,
+        related_name="documents"
+    )
+    file = models.FileField(upload_to="business_docs/%Y/%m/")
+    name = models.CharField(max_length=512)
+    file_type = models.CharField(max_length=50, blank=True)
+    total_pages = models.IntegerField(default=1)
+    total_chunks = models.IntegerField(default=0)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="uploaded_business_docs"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Business Document"
+        verbose_name_plural = "Business Documents"
+
+    def __str__(self):
+        return f"{self.name} ({self.total_chunks} chunks)"
+
+
+class BusinessDocumentChunk(models.Model):
+    """
+    Stores vector embeddings for chunks of business documents for semantic RAG retrieval.
+    """
+    business_document = models.ForeignKey(
+        BusinessDocument,
+        on_delete=models.CASCADE,
+        related_name="chunks"
+    )
+    page_number = models.IntegerField()
+    chunk_index = models.IntegerField()
+    text = models.TextField()
+    embedding = models.BinaryField()
+    embedding_model = models.CharField(max_length=100, default='text-embedding-3-small')
+    char_count = models.IntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['business_document', 'chunk_index']),
+        ]
+        verbose_name = "Business Document Chunk"
+        verbose_name_plural = "Business Document Chunks"
+
+    def __str__(self):
+        return f"Chunk {self.chunk_index} (Page {self.page_number}) of {self.business_document.name}"
+

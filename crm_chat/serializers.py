@@ -41,7 +41,7 @@
 #         fields = ["id", "title", "created_at", "updated_at"]
 
 from rest_framework import serializers
-from .models import Chat, Message, UserOpenAISetting,DocumentChunk
+from .models import Chat, Message, UserOpenAISetting, DocumentChunk, BusinessContextMemory, BusinessDocument
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -77,12 +77,47 @@ class DocumentChunkSerializer(serializers.ModelSerializer):
 class UserOpenAISettingSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserOpenAISetting
-        fields = ('default_model', 'temperature', 'max_tokens')
+        fields = (
+            'default_model', 'temperature', 'max_tokens',
+            'use_rag_for_documents', 'max_context_chunks',
+            'context_memory', 'reasoning_effort',
+        )
 
-class UserOpenAISettingSerializer(serializers.ModelSerializer):
+class BusinessDocumentSerializer(serializers.ModelSerializer):
+    uploaded_by_username = serializers.CharField(source='uploaded_by.username', read_only=True)
+    file_url = serializers.SerializerMethodField()
+
     class Meta:
-        model = UserOpenAISetting
-        fields = ('default_model', 'temperature', 'max_tokens', 'use_rag_for_documents', 'max_context_chunks')
+        model = BusinessDocument
+        fields = (
+            'id', 'name', 'file', 'file_url', 'file_type',
+            'total_pages', 'total_chunks',
+            'uploaded_by', 'uploaded_by_username', 'created_at'
+        )
+        read_only_fields = ('id', 'file_url', 'uploaded_by', 'uploaded_by_username', 'created_at', 'total_pages', 'total_chunks')
+
+    def get_file_url(self, obj):
+        if obj.file and hasattr(obj.file, 'url'):
+            request = self.context.get('request')
+            return request.build_absolute_uri(obj.file.url) if request else obj.file.url
+        return None
+
+
+class BusinessContextMemorySerializer(serializers.ModelSerializer):
+    updated_by_username = serializers.CharField(source='updated_by.username', read_only=True)
+    documents = BusinessDocumentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = BusinessContextMemory
+        fields = (
+            'id', 'title', 'content', 'is_active',
+            'updated_by', 'updated_by_username',
+            'documents',
+            'created_at', 'updated_at'
+        )
+        read_only_fields = ('id', 'created_at', 'updated_at', 'updated_by', 'updated_by_username', 'documents')
+
+
 class ChatNameSerializer(serializers.ModelSerializer):
     created_at = serializers.DateTimeField(format="%Y-%m-%d %H:%M:%S")
     updated_at = serializers.DateTimeField(format="%Y-%m-%d %H:%M:%S")
