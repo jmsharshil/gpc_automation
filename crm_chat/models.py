@@ -145,9 +145,9 @@ class UserOpenAISetting(models.Model):
     ]
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='openai_setting')
-    default_model = models.CharField(max_length=100, default='gpt-4o')
-    temperature = models.FloatField(default=0.2)  # kept for backward compat with non-reasoning models
-    max_tokens = models.IntegerField(default=1024)
+    default_model = models.CharField(max_length=100, default='gpt-5.5')
+    temperature = models.FloatField(default=1.0)  # kept for backward compat with non-reasoning models
+    max_tokens = models.IntegerField(default=10000)
     reasoning_effort = models.CharField(max_length=20,choices=REASONING_EFFORT_CHOICES,default='medium',help_text="Used for reasoning-tier models instead of temperature.")
     use_rag_for_documents = models.BooleanField(default=True)
     max_context_chunks = models.IntegerField(default=10)  # Number of relevant chunks to include
