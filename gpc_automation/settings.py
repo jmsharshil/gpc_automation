@@ -31,6 +31,8 @@ DEBUG = False
 ALLOWED_HOSTS = ['gpcreactstaging-fbdhfva4dxf6cuaa.centralindia-01.azurewebsites.net','gpcauto-ezh4e7hcf8dzbpcy.centralindia-01.azurewebsites.net','gpcauto.s3-website.ap-south-1.amazonaws.com','gpcautomation.s3-website.ap-south-1.amazonaws.com','localhost','127.0.0.1','gpc-h0eth6gagwh3f3ad.centralindia-01.azurewebsites.net']
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+CRM_CHAT_OPENAI_API_KEY = os.getenv("CRM_CHAT_OPENAI_API_KEY") or OPENAI_API_KEY
+ARTICLE_INTERPRETATION_OPENAI_API_KEY = os.getenv("ARTICLE_INTERPRETATION_OPENAI_API_KEY") or OPENAI_API_KEY
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")  # choose a model you have access to
 OPENAI_TIMEOUT = int(os.getenv("OPENAI_TIMEOUT", "15"))  # seconds
 # Application definition

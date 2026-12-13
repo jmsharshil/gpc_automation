@@ -27,7 +27,7 @@
 
 # CHARACTER_LIMIT = 8000  # You increased this
 
-# openai.api_key = getattr(settings, 'OPENAI_API_KEY', None)
+# openai.api_key = getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None)
 
 
 # # ====================== HELPER: EXTRACT TEXT FROM EXCEL ======================
@@ -320,7 +320,7 @@
 
 #         try:
 #             from openai import OpenAI, AsyncOpenAI
-#             client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+#             client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
 #             def event_stream():
 #                 full_text = ""
@@ -436,7 +436,7 @@
 
 #             try:
 #                 from openai import OpenAI
-#                 client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+#                 client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
 #                 def event_stream():
 #                     full_text = ""
@@ -681,7 +681,7 @@ def resolve_request_user(request, chat=None):
     return user
 
 CHARACTER_LIMIT = 100_000
-openai.api_key = getattr(settings, 'OPENAI_API_KEY', None)
+openai.api_key = getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None)
 
 def _run_pdf_processing(chat, file_bytes: bytes, attachment_name: str) -> int:
     """
@@ -721,7 +721,7 @@ async def process_pdf_for_rag(chat: Chat, file_bytes: bytes, file_name: str) -> 
         chunks = split_into_chunks(pages_text)
 
         # Get embeddings (batch by 50 to manage API rate limits)
-        client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+        client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
         chunk_batch_size = 50
         all_embedding_vectors = []
@@ -1106,7 +1106,7 @@ class SendMessageAPIView(APIView):
             user_message=user_text,
             recent_history=recent_history_for_classifier,
             context_memory=combined_mem_for_classifier.strip(),
-            api_key=getattr(settings, 'OPENAI_API_KEY', None),
+            api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None),
         )
 
         chat.refresh_from_db(fields=['is_processing_document', 'has_document'])
@@ -1129,7 +1129,7 @@ class SendMessageAPIView(APIView):
 
         if chat.has_document or has_business_docs:
             try:
-                emb_client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+                emb_client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
                 emb_response = emb_client.embeddings.create(
                     model="text-embedding-3-small",
                     input=[user_text],
@@ -1250,7 +1250,7 @@ class SendMessageAPIView(APIView):
         )
  
         try:
-            client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+            client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
             # Task 1: Use reasoning_effort for reasoning-tier models, temperature otherwise.
             call_kwargs: dict = {
@@ -1942,7 +1942,7 @@ class StreamingChatAPIView(APIView):
             user_message=user_text,
             recent_history=recent_history_for_classifier,
             context_memory=combined_mem_for_classifier.strip(),
-            api_key=getattr(settings, 'OPENAI_API_KEY', None),
+            api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None),
         )
 
         # Task 1+3: Model params with reasoning_effort + per-intent max_tokens
@@ -2029,7 +2029,7 @@ class StreamingChatAPIView(APIView):
             # ------------------------------------------------------------------
             # Step 2: Build messages_payload now that all chunks exist in DB
             # ------------------------------------------------------------------
-            client = AsyncOpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+            client = AsyncOpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
             query_embedding = None
             has_docs = await sync_to_async(
@@ -2110,7 +2110,7 @@ class StreamingChatAPIView(APIView):
                 return {"path": path, "url": f"{media_url}{path}"}
 
             full_text = []
-            client = AsyncOpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+            client = AsyncOpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
             try:
                 # Responses API: max_output_tokens ALSO covers reasoning tokens, so reasoning models get headroom.
@@ -2331,7 +2331,7 @@ class EditAndResendAPIView(APIView):
                 user_message=new_content,
                 recent_history=recent_history_for_classifier,
                 context_memory=combined_mem_for_classifier.strip(),
-                api_key=getattr(settings, 'OPENAI_API_KEY', None),
+                api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None),
             )
 
             # Task 2: Build intent-adaptive system prompt
@@ -2401,9 +2401,9 @@ class EditAndResendAPIView(APIView):
             client = AsyncOpenAI(
                 api_key=getattr(
                     settings,
-                    "OPENAI_API_KEY",
+                    "CRM_CHAT_OPENAI_API_KEY",
                     None
-                )
+                ) or getattr(settings, "OPENAI_API_KEY", None)
             )
 
             async def event_stream():

@@ -341,7 +341,7 @@ MAX_CONCURRENT_OCR = 25
  
 def vision_ocr_image(image_bytes: bytes) -> str:
     try:
-        client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
         b64 = base64.b64encode(image_bytes).decode("utf-8")
         resp = client.chat.completions.create(
             model="gpt-4o-mini",

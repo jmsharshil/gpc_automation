@@ -208,7 +208,7 @@ def classify_intent(
     import json
 
     try:
-        key = api_key or getattr(django_settings, 'OPENAI_API_KEY', None)
+        key = api_key or getattr(django_settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(django_settings, 'OPENAI_API_KEY', None)
         client = OpenAI(api_key=key)
 
         messages: list[dict] = [{"role": "system", "content": _CLASSIFIER_SYSTEM}]

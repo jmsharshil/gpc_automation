@@ -232,7 +232,12 @@ class ArticleExtractView(APIView):
         if seniority_pass is None:
             seniority_pass = global_setting.seniority_pass
 
-        api_key = getattr(settings, "OPENAI_API_KEY", None) or os.environ.get("OPENAI_API_KEY")
+        api_key = (
+            getattr(settings, "ARTICLE_INTERPRETATION_OPENAI_API_KEY", None)
+            or os.environ.get("ARTICLE_INTERPRETATION_OPENAI_API_KEY")
+            or getattr(settings, "OPENAI_API_KEY", None)
+            or os.environ.get("OPENAI_API_KEY")
+        )
         if not api_key:
             return Response(
                 {"error": "OpenAI API key is not configured on the server."},

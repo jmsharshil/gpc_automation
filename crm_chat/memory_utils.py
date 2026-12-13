@@ -23,7 +23,7 @@ def _update_user_long_term_memory(user_id, chat_id):
             chat_transcript += f"{msg.role.capitalize()}: {msg.content}\n"
 
         from openai import OpenAI
-        client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+        client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
         
         system_msg = (
             "You are an AI Memory Manager. Your job is to extract long-term user preferences, "
@@ -77,7 +77,7 @@ def extract_business_memory_from_document(existing_memory: str, document_text: s
     company's Business Context Memory under organized topics.
     """
     from openai import OpenAI
-    client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+    client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
 
     system_prompt = (
         "You are an Enterprise AI Business Memory Manager. Your role is to analyze corporate documents "
@@ -159,7 +159,7 @@ def process_business_document_pipeline(business_memory, file_obj, uploaded_by=No
     # 3. Create RAG Chunks and Embeddings
     chunks = split_into_chunks(pages_text) if pages_text else []
     if chunks:
-        client = OpenAI(api_key=getattr(settings, 'OPENAI_API_KEY', None))
+        client = OpenAI(api_key=getattr(settings, 'CRM_CHAT_OPENAI_API_KEY', None) or getattr(settings, 'OPENAI_API_KEY', None))
         batch_size = 50
         all_embeddings = []
 
