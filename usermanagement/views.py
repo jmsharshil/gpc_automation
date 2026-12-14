@@ -45,20 +45,21 @@ class AdminPanelView(APIView):
             .order_by('-created_at')
         )
 
-        search = request.GET.get('search')
+        search = (request.GET.get('search') or '').strip()
 
         if search:
-
-            queryset = queryset.filter(
-                Q(user__username__icontains=search) |
-                Q(user__first_name__icontains=search) |
-                Q(user__last_name__icontains=search) |
-                Q(user__email__icontains=search) |
-                Q(user__role__icontains=search) |
-                Q(workflow__icontains=search) |
-                Q(client_name__icontains=search) |
-                Q(project_name__icontains=search)
-            ).distinct()
+            for term in search.split():
+                queryset = queryset.filter(
+                    Q(user__username__icontains=term) |
+                    Q(user__first_name__icontains=term) |
+                    Q(user__last_name__icontains=term) |
+                    Q(user__email__icontains=term) |
+                    Q(user__role__icontains=term) |
+                    Q(workflow__icontains=term) |
+                    Q(client_name__icontains=term) |
+                    Q(project_name__icontains=term)
+                )
+            queryset = queryset.distinct()
 
         workflow = request.GET.get('workflow')
         role = request.GET.get('role')
