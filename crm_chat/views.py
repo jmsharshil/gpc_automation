@@ -915,6 +915,11 @@ class SendMessageAPIView(APIView):
  
         user_text = request.data.get('content', '').strip()
         attachments = request.FILES.getlist('attachment')
+        if attachments and not getattr(request.user, 'can_upload_crm_chat', True):
+            return Response(
+                {"error": "You do not have permission to upload documents in CRM Chat."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         first_attachment = attachments[0] if attachments else None
 
@@ -1386,6 +1391,12 @@ class BusinessContextMemoryAPIView(APIView):
             if key in request.FILES:
                 uploaded_files.extend(request.FILES.getlist(key))
 
+        if uploaded_files and not getattr(request.user, 'can_upload_crm_chat', True):
+            return Response(
+                {"error": "You do not have permission to upload documents in CRM Chat."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         processed_docs = []
         for f in uploaded_files:
             try:
@@ -1750,6 +1761,11 @@ class StreamingChatAPIView(APIView):
 
         user_text = request.data.get('content', '').strip()
         attachments = request.FILES.getlist('attachment')
+        if attachments and not getattr(request.user, 'can_upload_crm_chat', True):
+            return Response(
+                {"error": "You do not have permission to upload documents in CRM Chat."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         auto_generated_prompt = False
 
         first_attachment = attachments[0] if attachments else None

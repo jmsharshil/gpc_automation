@@ -190,6 +190,12 @@ class ArticleExtractView(APIView):
     ALLOWED_EXTENSIONS = {".pdf", ".docx", ".doc", ".rtf", ".odt", ".txt", ".md"}
 
     def post(self, request, *args, **kwargs):
+        if not getattr(request.user, "can_upload_article_interpretation", True):
+            return Response(
+                {"error": "You do not have permission to upload documents in Article Interpretation AI."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         # ── 1. Validate file ──────────────────────────────────────────────────
         input_file = request.FILES.get("input_file")
         if not input_file:

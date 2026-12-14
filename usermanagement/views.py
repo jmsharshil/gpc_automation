@@ -853,3 +853,89 @@ class ClientMasterView(APIView):
         return Response({
             "message":"Deleted successfully"
         })
+
+
+class UserUploadPermissionView(APIView):
+    """Admin API to list users and manage document upload permissions for CRM Chat and Article Interpretation AI."""
+
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def get(self, request):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+
+        queryset = User.objects.all().order_by('id')
+        search = (request.GET.get('search') or '').strip()
+        if search:
+            for term in search.split():
+                queryset = queryset.filter(
+                    Q(username__icontains=term) |
+                    Q(first_name__icontains=term) |
+                    Q(last_name__icontains=term) |
+                    Q(email__icontains=term) |
+                    Q(role__icontains=term)
+                )
+            queryset = queryset.distinct()
+
+        users = [
+            {
+                'id': u.id,
+                'username': u.username,
+                'first_name': u.first_name,
+                'last_name': u.last_name,
+                'email': u.email,
+                'role': u.role,
+                'can_upload_crm_chat': u.can_upload_crm_chat,
+                'can_upload_article_interpretation': u.can_upload_article_interpretation,
+            }
+            for u in queryset
+        ]
+        return Response({'users': users})
+
+    def _update_user_permissions(self, User, item):
+        user_id = item.get('user_id')
+        if not user_id:
+            return None, 'user_id is required'
+        user = User.objects.filter(id=user_id).first()
+        if not user:
+            return None, f'User {user_id} not found'
+
+        update_fields = []
+        if 'can_upload_crm_chat' in item:
+            user.can_upload_crm_chat = bool(item['can_upload_crm_chat'])
+            update_fields.append('can_upload_crm_chat')
+        if 'can_upload_article_interpretation' in item:
+            user.can_upload_article_interpretation = bool(item['can_upload_article_interpretation'])
+            update_fields.append('can_upload_article_interpretation')
+
+        if update_fields:
+            user.save(update_fields=update_fields)
+
+        return {
+            'id': user.id,
+            'username': user.username,
+            'email': user.email,
+            'can_upload_crm_chat': user.can_upload_crm_chat,
+            'can_upload_article_interpretation': user.can_upload_article_interpretation,
+        }, None
+
+    def patch(self, request):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+
+        if 'users' in request.data and isinstance(request.data['users'], list):
+            updated = []
+            for item in request.data['users']:
+                res, err = self._update_user_permissions(User, item)
+                if err:
+                    return Response({'error': err}, status=400 if 'required' in err else 404)
+                updated.append(res)
+            return Response({'status': 'success', 'updated_users': updated})
+
+        res, err = self._update_user_permissions(User, request.data)
+        if err:
+            return Response({'error': err}, status=400 if 'required' in err else 404)
+        return Response({'status': 'success', 'user': res})
+
+    def post(self, request):
+        return self.patch(request)

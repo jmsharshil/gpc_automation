@@ -12,6 +12,8 @@ class User(AbstractUser):
     microsoft_id = models.CharField(max_length=255, unique=True, null=True, blank=True)
     profile_picture = models.URLField(null=True, blank=True)
     is_microsoft_user = models.BooleanField(default=False)
+    can_upload_crm_chat = models.BooleanField(default=True)
+    can_upload_article_interpretation = models.BooleanField(default=True)
     
     def __str__(self):
         return f"{self.username} - {self.role}"
