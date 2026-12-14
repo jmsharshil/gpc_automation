@@ -169,12 +169,7 @@ class AdminPanelView(APIView):
   
 class WorkflowFeedbackView(APIView):
 
-    def get_permissions(self):
-
-        if self.request.method == 'GET':
-            return [IsAuthenticated(), IsAdminUser()]
-
-        return [IsAuthenticated()]
+    permission_classes = [IsAuthenticated]
 
     # ============================================================
     # ADMIN FEEDBACK VIEW
