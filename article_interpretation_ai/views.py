@@ -204,6 +204,16 @@ class ArticleExtractView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        from usermanagement.models import log_document_activity
+        log_document_activity(
+            user=request.user,
+            action="upload",
+            module="article_interpretation_ai",
+            file_name=input_file.name,
+            file_size=getattr(input_file, "size", None),
+            request=request,
+        )
+
         ext = Path(input_file.name).suffix.lower()
         if ext not in self.ALLOWED_EXTENSIONS:
             return Response(

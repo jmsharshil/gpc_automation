@@ -162,4 +162,59 @@ class ClientMaster(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class UserDocumentAuditLog(models.Model):
+    """Tracks document uploads and downloads per user."""
+
+    ACTION_CHOICES = (
+        ('upload', 'Upload'),
+        ('download', 'Download'),
+    )
+
+    MODULE_CHOICES = (
+        ('crm_chat', 'Ask AI'),
+        ('article_interpretation_ai', 'Article Interpretation AI'),
+    )
+
+    user = models.ForeignKey(
+        'user_auth.User',
+        on_delete=models.CASCADE,
+        related_name='document_audit_logs',
+    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    module = models.CharField(max_length=50, choices=MODULE_CHOICES)
+    file_name = models.CharField(max_length=255)
+    file_size = models.BigIntegerField(null=True, blank=True)
+    file_url = models.URLField(max_length=1000, null=True, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user} - {self.action} - {self.file_name}"
+
+
+def log_document_activity(user, action, module, file_name, file_size=None, file_url=None, metadata=None, request=None):
+    """Safely record a document upload or download event."""
+    try:
+        ip_address = None
+        if request is not None:
+            xff = request.META.get('HTTP_X_FORWARDED_FOR')
+            ip_address = xff.split(',')[0].strip() if xff else request.META.get('REMOTE_ADDR')
+        UserDocumentAuditLog.objects.create(
+            user=user,
+            action=action,
+            module=module,
+            file_name=(file_name or '')[:255],
+            file_size=file_size,
+            file_url=file_url,
+            metadata=metadata or {},
+            ip_address=ip_address,
+        )
+    except Exception:
+        pass
     

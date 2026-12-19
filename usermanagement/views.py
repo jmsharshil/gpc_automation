@@ -939,3 +939,78 @@ class UserUploadPermissionView(APIView):
 
     def post(self, request):
         return self.patch(request)
+
+
+class UserDocumentAuditLogView(APIView):
+    """Admin API to view and filter user document upload/download audit logs."""
+
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def get(self, request):
+        from .models import UserDocumentAuditLog
+
+        queryset = UserDocumentAuditLog.objects.select_related('user').order_by('-created_at')
+
+        user_id = request.GET.get('user_id')
+        action = request.GET.get('action')
+        module = request.GET.get('module')
+        search = (request.GET.get('search') or '').strip()
+
+        if user_id:
+            queryset = queryset.filter(user_id=user_id)
+        if action in ('upload', 'download'):
+            queryset = queryset.filter(action=action)
+        if module:
+            queryset = queryset.filter(module=module)
+        if search:
+            for term in search.split():
+                queryset = queryset.filter(
+                    Q(user__username__icontains=term) |
+                    Q(user__first_name__icontains=term) |
+                    Q(user__last_name__icontains=term) |
+                    Q(user__email__icontains=term) |
+                    Q(file_name__icontains=term)
+                )
+            queryset = queryset.distinct()
+
+        try:
+            page = max(int(request.GET.get('page', 1)), 1)
+            page_size = min(max(int(request.GET.get('page_size', 50)), 1), 200)
+        except (TypeError, ValueError):
+            page, page_size = 1, 50
+
+        total = queryset.count()
+        start = (page - 1) * page_size
+        rows = queryset[start:start + page_size]
+
+        logs = []
+        for row in rows:
+            if row.file_size is None:
+                formatted_size = None
+            elif row.file_size >= 1024 * 1024:
+                formatted_size = f"{round(row.file_size / (1024 * 1024), 2)} MB"
+            else:
+                formatted_size = f"{round(row.file_size / 1024, 2)} KB"
+
+            logs.append({
+                'id': row.id,
+                'user_id': row.user_id,
+                'username': row.user.username,
+                'first_name': row.user.first_name,
+                'last_name': row.user.last_name,
+                'email': row.user.email,
+                'action': row.action,
+                'module': row.get_module_display(),
+                'file_name': row.file_name,
+                'file_size': formatted_size,
+                'file_url': row.file_url,
+                'ip_address': row.ip_address,
+                'created_at': row.created_at.date().isoformat(),
+            })
+
+        return Response({
+            'total': total,
+            'page': page,
+            'page_size': page_size,
+            'logs': logs,
+        })

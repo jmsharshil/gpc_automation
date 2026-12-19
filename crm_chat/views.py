@@ -967,13 +967,26 @@ class SendMessageAPIView(APIView):
                     file_bytes = attachment.read()
                     attachment.seek(0)
 
-                    Message.objects.create(
+                    msg = Message.objects.create(
                         chat=chat,
                         role='user',
                         content=f"[Uploaded file: {attachment_name}]",
                         attachment=attachment,
                         attachment_name=attachment_name,
                         attachment_content_type=attachment_content_type,
+                    )
+                    from usermanagement.models import log_document_activity
+                    raw_url = msg.attachment.url if msg.attachment else None
+                    file_url = request.build_absolute_uri(raw_url) if raw_url and raw_url.startswith('/') else raw_url
+                    log_document_activity(
+                        user=request.user,
+                        action='upload',
+                        module='crm_chat',
+                        file_name=attachment_name,
+                        file_size=getattr(attachment, 'size', None),
+                        file_url=file_url,
+                        metadata={'chat_id': chat_pk, 'source': 'chat_attachment'},
+                        request=request,
                     )
 
                     valid_files_data.append((file_bytes, attachment_name))
@@ -1396,6 +1409,18 @@ class BusinessContextMemoryAPIView(APIView):
                 {"error": "You do not have permission to upload documents in CRM Chat."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if uploaded_files:
+            from usermanagement.models import log_document_activity
+            for f in uploaded_files:
+                log_document_activity(
+                    user=request.user,
+                    action='upload',
+                    module='crm_chat',
+                    file_name=f.name,
+                    file_size=getattr(f, 'size', None),
+                    metadata={'source': 'business_memory'},
+                    request=request,
+                )
 
         processed_docs = []
         for f in uploaded_files:
@@ -1806,13 +1831,26 @@ class StreamingChatAPIView(APIView):
 
                     file_bytes = attachment.read()
                     attachment.seek(0)
-                    Message.objects.create(
+                    msg = Message.objects.create(
                         chat=chat,
                         role='user',
                         content=f"[Uploaded file: {name}]",
                         attachment=attachment,
                         attachment_name=name,
                         attachment_content_type=content_type,
+                    )
+                    from usermanagement.models import log_document_activity
+                    raw_url = msg.attachment.url if msg.attachment else None
+                    file_url = request.build_absolute_uri(raw_url) if raw_url and raw_url.startswith('/') else raw_url
+                    log_document_activity(
+                        user=request.user,
+                        action='upload',
+                        module='crm_chat',
+                        file_name=name,
+                        file_size=getattr(attachment, 'size', None),
+                        file_url=file_url,
+                        metadata={'chat_id': chat_pk, 'source': 'chat_attachment'},
+                        request=request,
                     )
 
                     valid_files_data.append((file_bytes, name))
