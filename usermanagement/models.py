@@ -204,7 +204,10 @@ def log_document_activity(user, action, module, file_name, file_size=None, file_
         ip_address = None
         if request is not None:
             xff = request.META.get('HTTP_X_FORWARDED_FOR')
-            ip_address = xff.split(',')[0].strip() if xff else request.META.get('REMOTE_ADDR')
+            raw_ip = xff.split(',')[0].strip() if xff else request.META.get('REMOTE_ADDR')
+            if raw_ip and ':' in raw_ip and raw_ip.count(':') == 1:
+                raw_ip = raw_ip.split(':')[0]
+            ip_address = raw_ip
         UserDocumentAuditLog.objects.create(
             user=user,
             action=action,
@@ -216,5 +219,7 @@ def log_document_activity(user, action, module, file_name, file_size=None, file_
             ip_address=ip_address,
         )
     except Exception:
-        pass
+        import logging
+        logging.getLogger('django').exception("Failed to log document activity")
+    
     
