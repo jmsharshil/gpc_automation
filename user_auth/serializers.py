@@ -11,6 +11,8 @@ class UserListSerializer(serializers.ModelSerializer):
             'last_name',
             'email',
             'role',
+            'can_upload_crm_chat',
+            'can_upload_article_interpretation',
             'is_active',
             'date_joined'
         ]

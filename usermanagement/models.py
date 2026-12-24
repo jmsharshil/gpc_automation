@@ -208,6 +208,8 @@ def log_document_activity(user, action, module, file_name, file_size=None, file_
             if raw_ip and ':' in raw_ip and raw_ip.count(':') == 1:
                 raw_ip = raw_ip.split(':')[0]
             ip_address = raw_ip
+        if file_url and '?' in file_url:
+            file_url = file_url.split('?', 1)[0]
         UserDocumentAuditLog.objects.create(
             user=user,
             action=action,

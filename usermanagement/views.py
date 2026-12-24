@@ -1003,7 +1003,7 @@ class UserDocumentAuditLogView(APIView):
                 'module': row.get_module_display(),
                 'file_name': row.file_name,
                 'file_size': formatted_size,
-                'file_url': row.file_url,
+                'file_url': row.file_url.split('?', 1)[0] if row.file_url else None,
                 'ip_address': row.ip_address,
                 'created_at': row.created_at.date().isoformat(),
             })

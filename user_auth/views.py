@@ -251,6 +251,8 @@ def microsoft_login_mobile(request):
                 'last_name': user.last_name,
                 'role': user.role,
                 'is_admin': user.is_admin,
+                'can_upload_crm_chat': user.can_upload_crm_chat,
+                'can_upload_article_interpretation': user.can_upload_article_interpretation,
             }
         })
         
@@ -274,6 +276,8 @@ def user_profile(request):
         'last_name': user.last_name,
         'role': user.role,
         'is_admin': user.is_admin,
+        'can_upload_crm_chat': user.can_upload_crm_chat,
+        'can_upload_article_interpretation': user.can_upload_article_interpretation,
         'is_microsoft_user': user.is_microsoft_user,
     })
 
@@ -362,6 +366,8 @@ def test_callback(request):
                 'last_name': user.last_name,
                 'role': user.role,
                 'is_admin': user.is_admin,
+                'can_upload_crm_chat': user.can_upload_crm_chat,
+                'can_upload_article_interpretation': user.can_upload_article_interpretation,
             },
             'microsoft_user_data': user_data  # For debugging
         })
@@ -480,6 +486,8 @@ def microsoft_callback_no_state(request):
                 'last_name': user.last_name,
                 'role': user.role,
                 'is_admin': user.is_admin,
+                'can_upload_crm_chat': user.can_upload_crm_chat,
+                'can_upload_article_interpretation': user.can_upload_article_interpretation,
             },
             'redirect_url': redirect_url,
             'microsoft_data': user_data
@@ -593,6 +601,8 @@ def microsoft_callback_json(request):
                 'last_name': user.last_name,
                 'role': user.role,
                 'is_admin': user.is_admin,
+                'can_upload_crm_chat': user.can_upload_crm_chat,
+                'can_upload_article_interpretation': user.can_upload_article_interpretation,
                 'is_microsoft_user': user.is_microsoft_user,
             }
         })
