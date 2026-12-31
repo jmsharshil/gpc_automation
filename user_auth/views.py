@@ -138,9 +138,10 @@ def create_or_get_user(user_data):
     """
     microsoft_id = user_data.get('id')
     email = user_data.get('mail') or user_data.get('userPrincipalName')
-    display_name = user_data.get('displayName', '')
-    given_name = user_data.get('givenName', '')
-    surname = user_data.get('surname', '')
+    # Microsoft Graph returns null (None) for names not set in Azure, so fall back to ''
+    display_name = user_data.get('displayName') or ''
+    given_name = user_data.get('givenName') or ''
+    surname = user_data.get('surname') or ''
     
     # ALLOWED_EMAILS = ["yourname@outlook.com"]
 
